@@ -107,16 +107,25 @@ def evaluate(reference: str, answer: str, *, check_omissions: bool = False) -> R
         hits, leads = retrieve(policy, unit)
         sources = [policy[h.index].source for h in hits]
         missing = []
+        unresolved_note = False
         for hit in hits:
             if not hit.applicable or hit.comparison.kind != "match":
                 continue
-            for condition in linked_rules(policy, hit.index):
+            rule = policy[hit.index]
+            linked = list(linked_rules(policy, hit.index))
+            if rule.source.quote.endswith(".*") and not any(item.starred for item in linked):
+                unresolved_note = True
+            for condition in linked:
                 sources.append(condition.source)
                 if not any(scoped(condition, item) == (key(condition.text), True) for item in answers):
                     missing.append(condition)
                     if check_omissions and condition.source not in omissions:
                         omissions.append(condition.source)
         status, reason = decide(hits, policy, missing)
+        if unresolved_note:
+            status, reason = "INSUFFICIENT_CONTEXT", "The policy references a missing footnote."
+        if unit.text.endswith("?"):
+            status, reason = "INSUFFICIENT_CONTEXT", "A question does not establish a factual assertion."
         if re.match(r"^(?:it|they|this|that|these|those)\b", unit.text, re.I) and len(answers) == 1:
             status, reason = "INSUFFICIENT_CONTEXT", "The subject has no clear referent."
         if not hits and leads:

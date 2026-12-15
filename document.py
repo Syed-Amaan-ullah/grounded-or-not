@@ -18,6 +18,7 @@ class Unit:
     group: int
     scope: tuple[str, ...] = ()
     prerequisite: str = ""
+    starred: bool = False
 
 
 BULLET = re.compile(r"^(?:[-*+•]|\d+[.)])\s+")
@@ -76,20 +77,22 @@ def parse(text: str) -> list[Unit]:
         path = tuple(title for _, title in stack)
         if line.count("|") >= 2:
             cells = [cell.strip() for cell in line.strip("|").split("|")]
-            if not headers:
+            if not headers and index < len(lines) and lines[index].count("|") >= 2:
                 headers = cells
-            elif len(cells) == len(headers) and not all(re.fullmatch(r":?-+:?", c) for c in cells):
+            elif not headers or len(cells) != len(headers) or not all(cells):
+                units.append(Unit(line, Source(line, index, path), group, path))
+            elif not all(re.fullmatch(r":?-+:?", c) for c in cells):
                 group += 1
                 for label, value in zip(headers[1:], cells[1:]):
                     if cells[0] and label and value:
-                        units.append(Unit(f"{cells[0]} {label} is {value}", Source(line, index, path), group))
+                        units.append(Unit(f"{cells[0]} {label} is {value}", Source(line, index, path), group, path))
             continue
         headers = []
         # Keep wrapped prose together. Never absorb a new list item or section.
         while index < len(lines):
             following = lines[index].strip()
             if (not following or BULLET.match(following) or HEADING.match(following)
-                    or following.endswith(":") or "|" in following or line.endswith((".", "!", "?", ";"))):
+                    or following.endswith(":") or "|" in following or line.endswith((".", "!", "?", ";", ".*"))):
                 break
             line += lines[index - 1][len(lines[index - 1].rstrip("\r\n")):] + lines[index].rstrip("\r\n")
             index += 1
@@ -104,16 +107,34 @@ def parse(text: str) -> list[Unit]:
                 number = start + 1 + line[:match.start() + offset].count("\n")
                 offset += len(quote)
                 source = Source(quote, number, path)
-                parts = clauses(quote)
+                parts = clauses(quote.removesuffix("*") if quote.endswith(".*") else quote)
                 for position, part in enumerate(parts):
                     shared = position and SHARED.fullmatch(" ".join(quote.split()))
-                    units.append(Unit(part, source, group, path, parts[0] if shared else ""))
+                    units.append(Unit(part, source, group, path, parts[0] if shared else "",
+                                      line.startswith("* ")))
     return units
+
+
+def distant_rules(units: list[Unit], base: Unit) -> Iterator[Unit]:
+    """Follow marked footnotes and exception sections with the same subject."""
+    subject = re.split(r"\s+(?:is|are|can|includes?|covers?|allows?|provides?)\s+",
+                       base.text.casefold(), maxsplit=1)
+    for item in units:
+        if item.source.line <= base.source.line:
+            continue
+        if base.source.quote.endswith(".*") and item.scope == base.scope and item.starred:
+            yield item
+        if (len(subject) != 2 or item.scope[:-1] != base.scope or not item.scope
+                or item.scope[-1].casefold() not in {"exceptions", "exclusions", "restrictions"}):
+            continue
+        if item.text.casefold().startswith(subject[0] + " "):
+            yield item
 
 
 def linked_rules(units: list[Unit], index: int) -> Iterator[Unit]:
     """Only consecutive qualifications in the same paragraph can attach."""
     base = units[index]
+    yield from distant_rules(units, base)
     if index and units[index - 1].group == base.group:
         previous = units[index - 1]
         if re.match(r"^(only for|provided|unless|subject to|if you)\b", previous.text, re.I):

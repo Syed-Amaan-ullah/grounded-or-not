@@ -1,6 +1,7 @@
 """Conservative comparisons. Retrieval terms never determine support."""
 import re
 from dataclasses import dataclass
+from datetime import date
 
 from document import Unit
 
@@ -49,11 +50,32 @@ def amount(match: re.Match[str]) -> str:
     return value.rstrip("0").rstrip(".") if "." in value else value
 
 
+MONTHS = "january february march april may june july august september october november december".split()
+MONTH = "|".join(MONTHS)
+WRITTEN_DATE = re.compile(
+    rf"\b(?:(\d{{1,2}}) ({MONTH})|({MONTH}) (\d{{1,2}}),?) (\d{{4}})\b"
+)
+
+
+def iso_date(match: re.Match[str]) -> str:
+    """Validate English dates without depending on the machine locale."""
+    day, month, month_first, day_second, year = match.groups()
+    try:
+        return date(int(year), MONTHS.index(month or month_first) + 1, int(day or day_second)).isoformat()
+    except ValueError:
+        return match[0]
+
+
 def key(text: str) -> str:
     """Preserve comparators, decimal points, currencies and business-day labels."""
     text = " ".join(text.split()).removesuffix(".").casefold().replace("’", "'")
     text = re.sub(r"\b(?:can't|can not)\b", "cannot", text)
     text = re.sub(r"\b(is|are|do|does|must)n't\b", r"\1 not", text)
+    text = WRITTEN_DATE.sub(iso_date, text)
+    text = re.sub(r"\b(?:are|is) permitted to\b", "can", text)
+    text = re.sub(r"\bneeds? to\b", "must", text)
+    text = re.sub(r"\bmust show (?=(?:(?:a|an|their|your) )?(?:photo )?id\b)", "must present ", text)
+    text = re.sub(r"\bbe (\d+) years old or older\b", r"be at least \1 years old", text)
     return VALUE.sub(amount, DURATION.sub(duration, text))
 
 

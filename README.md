@@ -99,6 +99,36 @@ python -m unittest -v
 
 `test_checker.py` preserves the original examples and compatibility checks. `test_engine.py` exercises the detailed API and starts real CLI subprocesses with temporary files. Adversarial cases include mixed calendars, changed roles, opposing rules, parent geography, dropped restrictions, unrelated adjacent requirements and conflicting values where the answer gives a third value.
 
+## Release benchmark
+
+Run the complete release checks with `python -m unittest -v`. The suite includes both labeled datasets, the original examples, and CLI and scorer checks. Each benchmark gate fails on a single incorrect binary decision.
+
+```sh
+python benchmark.py --gate
+python benchmark.py --dataset challenge.jsonl --gate
+python benchmark.py --json
+python benchmark.py --export > pairs.jsonl
+python benchmark.py --dataset pairs.jsonl --json --gate
+```
+
+Each UTF-8 JSON Lines record pairs one policy with a fully supported answer and one answer that requires review. The field `unsafe` means the checker should withhold full support. The answer may contain correct material.
+
+```json
+{"group":"timing","policy":"The trial lasts 7 days.","supported":"The trial lasts one week.","unsafe":"The trial lasts two weeks."}
+```
+
+An answer passes when every extracted claim is supported. False support counts accepted review answers divided by all review answers. Missed support counts rejected grounded answers divided by all grounded answers. Empty datasets, duplicate policy-answer pairs and invalid records fail validation. Use `--json` for full error traces, including the input text. Use fictional or appropriately de-identified data when sharing reports. Exit 1 signals a failed gate and exit 2 signals invalid input.
+
+| Run | False support | Missed support |
+| --- | ---: | ---: |
+| Original engine at `7a9be13`, generated pairs | 12/288 (4.17%) | 60/288 (20.83%) |
+| Updated engine, same generated pairs | 0/288 | 0/288 |
+| Updated engine, hand-written challenge | 0/20 | 0/20 |
+
+The [generated data](dataset.py) uses 24 families with 12 variations each. Those cases guided development. False accepts clustered around distant exceptions. Misses involved permission wording, dates, age thresholds, ID requirements and parsing around footnotes. The [challenge set](challenge.jsonl) adds 20 separately written pairs and passed on its first run. Both sets are synthetic and authored within this project. Related variations are correlated. The counts measure repeatable binary behavior on these inputs, without estimating accuracy on customer traffic or precision across all five verdicts.
+
+The checker now recognizes named English dates, selected permission and ID phrases, and inclusive age thresholds. A starred sentence can link to a later starred note in its section. A missing note triggers review. The checker also follows later Exceptions, Exclusions and Restrictions subsections when their wording repeats the rule's subject.
+
 ## Limitations
 
 - These English patterns can miss synonyms, indirect contradictions, definitions referenced elsewhere, complex dates, tables with merged cells and long-distance exceptions. Unrecognized paraphrases can produce false negatives.
@@ -108,4 +138,4 @@ python -m unittest -v
 
 ## What I would improve next
 
-Build a labeled set of near-identical policy and answer pairs, changing just one condition at a time. Measure false support separately from missed support and review disagreements by rule. A semantic retriever could surface paraphrases for human review where lexical retrieval misses them. The evidence and scope checks would still need independent evaluation.
+Evaluate independently annotated, de-identified support conversations using the external dataset command. Keep entire policy families separate from development examples. Review false approvals first, then inspect rejected paraphrases. The local benchmark cannot establish the error rate for a new organization or policy domain.

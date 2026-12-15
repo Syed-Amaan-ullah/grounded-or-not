@@ -1,0 +1,20 @@
+{"group":"plans","policy":"## Family plan\nEach household receives 3 cards.\n## Solo plan\nEach household receives 1 card.","supported":"For Family plan, each household receives 3 cards.","unsafe":"Each household receives 3 cards."}
+{"group":"boundaries","policy":"Applications close on 2028-02-29.","supported":"Applications close on February 29, 2028.","unsafe":"Applications close on February 28, 2028."}
+{"group":"boundaries","policy":"The deposit is €1,250.00.","supported":"The deposit is €1250.","unsafe":"The deposit is €125.00."}
+{"group":"eligibility","policy":"Visitors can enter if accompanied by an adult.","supported":"Visitors can enter if accompanied by an adult.","unsafe":"Visitors can enter if accompanied by a friend."}
+{"group":"multiple","policy":"Laptops are available. Chargers cost $3.","supported":"Laptops are available; chargers cost $3.","unsafe":"Laptops are available; chargers are free."}
+{"group":"scope","policy":"## London\n### Evening classes\nTuition is £65.","supported":"## London\n### Evening classes\nTuition is £65.","unsafe":"## Dublin\n### Evening classes\nTuition is £65."}
+{"group":"conflict","policy":"Postage is included. Postage is not included. Pickup is free.","supported":"Pickup is free.","unsafe":"Postage is included."}
+{"group":"qualifiers","policy":"Rentals are available only on weekdays.","supported":"Rentals are available only on weekdays.","unsafe":"Rentals are available."}
+{"group":"permission","policy":"Guests may use the terrace.","supported":"Guests may use the terrace.","unsafe":"Guests must use the terrace."}
+{"group":"duration","policy":"The reservation lasts 48 hours.","supported":"The reservation lasts two days.","unsafe":"The reservation lasts 48 business hours."}
+{"group":"quantities","policy":"The carton contains 12 pencils and 2 erasers.","supported":"The carton contains 12 pencils and 2 erasers.","unsafe":"The carton contains 2 pencils and 12 erasers."}
+{"group":"polarity","policy":"Pets are not allowed indoors.","supported":"Pets aren't allowed indoors.","unsafe":"Pets are allowed indoors."}
+{"group":"roles","policy":"The museum reimburses the school.","supported":"The museum reimburses the school.","unsafe":"The school reimburses the museum."}
+{"group":"eligibility","policy":"Drivers must be at least 21 years old.","supported":"Drivers must be 21 years old or older.","unsafe":"Drivers must be at least 20 years old."}
+{"group":"qualifiers","policy":"Returns are accepted. Products must be unused.","supported":"Returns are accepted. Products must be unused.","unsafe":"Returns are accepted."}
+{"group":"exception","policy":"The day ticket covers rides.\n\nLockers cost $2.\n\n## Exclusions\nThe day ticket excludes express rides.","supported":"Lockers cost $2.","unsafe":"The day ticket covers rides."}
+{"group":"table","policy":"| Route | Fare |\n|---|---|\n| Red | £4 |\n| Blue | £6 |","supported":"Blue fare is £6.","unsafe":"Blue fare is £4."}
+{"group":"duration","policy":"Tickets expire after 1 month.","supported":"Tickets expire after 1 month.","unsafe":"Tickets expire after 30 days."}
+{"group":"percentage","policy":"The service charge is 12.5%.","supported":"The service charge is 12.5%.","unsafe":"The service charge is 125%."}
+{"group":"condition","policy":"Books can be renewed before the due date.","supported":"Books can be renewed before the due date.","unsafe":"Books can be renewed after the due date."}
