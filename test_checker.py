@@ -19,11 +19,18 @@ class CheckerTests(unittest.TestCase):
             ],
             "mixed": [
                 Verdict(
-                    "The tool library renews loans for 7 days.",
+                    "The tool library renews loans for one week.",
                     "supported",
                     "The tool library renews loans for 7 days.",
                 ),
                 Verdict("You can renew a loan up to three times.", "unsupported", None),
+            ],
+            "contradicted": [
+                Verdict(
+                    "The exchange window is three weeks for unopened kits.",
+                    "contradicted",
+                    "The exchange window is 14 days for unopened kits.",
+                ),
             ],
         }
         for name, (reference, answer) in EXAMPLES.items():
@@ -55,3 +62,39 @@ class CheckerTests(unittest.TestCase):
                 ),
             ],
         )
+
+    def test_duration_rules_keep_qualifiers_and_bounds(self):
+        conditional_window = "The exchange window is 14 days if the seal is intact."
+        cases = [
+            (conditional_window, "The exchange window is two weeks if the seal is intact.", "supported"),
+            (conditional_window, "The exchange window is two weeks.", "unsupported"),
+            (
+                "The exchange window is 14 days for unopened kits.",
+                "The exchange window is three weeks for opened kits.",
+                "unsupported",
+            ),
+            (
+                "The exchange window is 14 days.",
+                "The exchange window is 14 business days.",
+                "unsupported",
+            ),
+            (
+                "The exchange window is up to 14 days.",
+                "The exchange window is up to 7 days.",
+                "unsupported",
+            ),
+            (
+                "Store credit expires after 12.5 weeks.",
+                "Store credit expires after 12.35 days.",
+                "unsupported",
+            ),
+            (
+                "The trial lasts for twenty one weeks.",
+                "The trial lasts for twenty seven days.",
+                "unsupported",
+            ),
+        ]
+        for reference, answer, verdict in cases:
+            with self.subTest(answer=answer):
+                evidence = reference if verdict == "supported" else None
+                self.assertEqual(check(reference, answer), [Verdict(answer, verdict, evidence)])

@@ -1,4 +1,4 @@
-"""Three fictional support policies and sample answers."""
+"""Fictional support policies and sample answers."""
 
 EXAMPLES = {
     "supported": (
@@ -11,6 +11,10 @@ EXAMPLES = {
     ),
     "mixed": (
         "The tool library renews loans for 7 days. Renewal requests go through the member portal.",
-        "The tool library renews loans for 7 days. You can renew a loan up to three times.",
+        "The tool library renews loans for one week. You can renew a loan up to three times.",
+    ),
+    "contradicted": (
+        "The exchange window is 14 days for unopened kits.",
+        "The exchange window is three weeks for unopened kits.",
     ),
 }

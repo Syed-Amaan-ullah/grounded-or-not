@@ -1,4 +1,4 @@
-"""Check whether a policy contains each sentence or list item in an answer."""
+"""Check each answer sentence or list item against a reference policy."""
 
 import argparse
 from dataclasses import asdict, dataclass
@@ -12,12 +12,23 @@ from examples import EXAMPLES
 
 BLOCK_BREAK = re.compile(r"\n[^\S\n]*\n|^[ \t]*(?:[-*+•]|\d+[.)])[ \t]+", re.MULTILINE)
 SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+NUMBER_WORDS = {word: number for number, word in enumerate(NUMBERS)}
+NUMBER_WORDS["a"] = 1
+DURATION = re.compile(
+    r"(?P<prefix>^|\b(?:after|before|by|every|for|in|is|of|within|lasts|exactly|at most|no more than|up to) )"
+    rf"(?P<number>[0-9]{{1,9}}|{'|'.join(NUMBER_WORDS)}) (?P<unit>days?|weeks?)\b(?!-)"
+)
+FIXED_DURATION = re.compile(
+    r"(?P<statement>the (?:[\w-]+ )*(?:period|duration|window) (?:is|lasts)(?: exactly)?) "
+    r"(?:0|[1-9][0-9]{0,8}) days?(?P<condition> (?:for|if|when) [^.!?]+)?"
+)
 
 
 @dataclass(frozen=True)
 class Verdict:
     claim: str
-    verdict: Literal["supported", "unsupported"]
+    verdict: Literal["supported", "contradicted", "unsupported"]
     evidence: str | None
 
 
@@ -29,20 +40,48 @@ def claims(text: str) -> Iterator[str]:
                 yield sentence
 
 
+def duration_in_days(match: re.Match[str]) -> str:
+    number = match["number"]
+    days = int(number) if number.isdecimal() else NUMBER_WORDS[number]
+    if match["unit"].startswith("week"):
+        days *= 7
+    unit = "day" if days == 1 else "days"
+    return f"{match['prefix']}{days} {unit}"
+
+
 def match_key(claim: str) -> str:
-    return claim.removesuffix(".").casefold()
+    return DURATION.sub(duration_in_days, claim.removesuffix(".").casefold())
+
+
+def fixed_duration_key(claim_key: str) -> tuple[str, str] | None:
+    match = FIXED_DURATION.fullmatch(claim_key)
+    if match is None:
+        return None
+    return match["statement"], match["condition"] or ""
 
 
 def check(reference: str, answer: str) -> list[Verdict]:
     evidence_by_key: dict[str, str] = {}
+    evidence_by_fixed_duration: dict[tuple[str, str], str] = {}
     for passage in claims(reference):
-        evidence_by_key.setdefault(match_key(passage), passage)
+        key = match_key(passage)
+        evidence_by_key.setdefault(key, passage)
+        duration_key = fixed_duration_key(key)
+        if duration_key is not None:
+            evidence_by_fixed_duration.setdefault(duration_key, passage)
 
     results = []
     for claim in claims(answer):
-        evidence = evidence_by_key.get(match_key(claim))
-        verdict = "supported" if evidence is not None else "unsupported"
-        results.append(Verdict(claim, verdict, evidence))
+        key = match_key(claim)
+        if key in evidence_by_key:
+            results.append(Verdict(claim, "supported", evidence_by_key[key]))
+            continue
+
+        duration_key = fixed_duration_key(key)
+        if duration_key is not None and duration_key in evidence_by_fixed_duration:
+            results.append(Verdict(claim, "contradicted", evidence_by_fixed_duration[duration_key]))
+        else:
+            results.append(Verdict(claim, "unsupported", None))
     return results
 
 
